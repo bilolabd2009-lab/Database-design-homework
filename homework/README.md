@@ -6,18 +6,8 @@
 | № | Папка | Задание | Срок |
 |---|---|---|---|
 | 00 | [00-first-project](00-first-project/README.md) | Подготовка репозитория и среды | По указанию преподавателя |
-| 01 | [01-relationship-types](01-relationship-types/README.md) | Типы связей и переход к таблицам (кейсы «Библиотека» и «Конференция») | — |
-| 02 | [02-requirements-stage-1](02-requirements-stage-1/README.md) | Этап 1 проекта «Платформа объявлений»: сбор и анализ требований | — |
-| 03 | [03-requirements-stage-1](03-requirements-stage-1/README.md) | Этап 1 проекта «Платформа объявлений» (тот же документ, что в ДЗ 02) | — |
-| 04 | [04-ads-platform-stage-1-2](04-ads-platform-stage-1-2/README.md) | Этапы 1–2 «Платформы объявлений»: требования и ER-диаграмма (исправленная версия) | — |
-| 05 | [05-er-diagram-stage-2](05-er-diagram-stage-2/README.md) | Этап 2 «Платформы объявлений»: ER-диаграмма (тот же документ, что в ДЗ 04) | — |
-| 06 | [06-first-normal-form](06-first-normal-form/hw06.sql) | Автоматический перенос данных в первую нормальную форму | — |
-| 07 | [07-joins](07-joins/hw07.sql) | Соединения таблиц: INNER, LEFT, RIGHT, FULL, CROSS и SELF JOIN | — |
 
 Список дополняется по мере выдачи работ. Для задания с SQL сохраняйте
 `main.sql`, необходимые учебные данные и `report.md`, если он предусмотрен.
-
-В папках с SQL: `hwNN_start.sql` — подготовка схемы и данных, `hwNN.sql` — решение.
-Сначала выполнить `hwNN_start.sql`, затем `hwNN.sql`.
 
 [Оформление и сдача](../docs/SUBMIT.md)
