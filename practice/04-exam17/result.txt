@@ -1,0 +1,302 @@
+DROP SCHEMA IF EXISTS exam17 CASCADE;
+psql:/tmp/sqlrun/p.sql:1: NOTICE:  drop cascades to 5 other objects
+DETAIL:  drop cascades to table exam17.students
+drop cascades to table exam17.courses
+drop cascades to table exam17.enrollments
+drop cascades to table exam17.payments
+drop cascades to view exam17.student_active_totals
+DROP SCHEMA
+CREATE SCHEMA exam17;
+CREATE SCHEMA
+CREATE TABLE exam17.students (
+    student_id integer PRIMARY KEY,
+    full_name text NOT NULL,
+    email text UNIQUE
+);
+CREATE TABLE
+CREATE TABLE exam17.courses (
+    course_id integer PRIMARY KEY,
+    title text NOT NULL,
+    price numeric(10,2) NOT NULL CHECK (price >= 0),
+    is_active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE
+CREATE TABLE exam17.enrollments (
+    enrollment_id integer PRIMARY KEY,
+    student_id integer NOT NULL REFERENCES exam17.students(student_id),
+    course_id integer NOT NULL REFERENCES exam17.courses(course_id),
+    enrolled_at date NOT NULL,
+    status text NOT NULL CHECK (status IN ('active','cancelled','completed')),
+    fee numeric(10,2) NOT NULL CHECK (fee >= 0),
+    UNIQUE (student_id, course_id)
+);
+CREATE TABLE
+INSERT INTO exam17.students VALUES
+    (1,'Анна','anna@example.test'), (2,'Борис',NULL),
+    (3,'Вера','vera@example.test'), (4,'Глеб',NULL),
+    (5,'Дина','dina@example.test');
+INSERT 0 5
+INSERT INTO exam17.courses VALUES
+    (10,'SQL',3000,true), (20,'Python',4000,true),
+    (30,'Web',2500,true), (40,'Архив',1000,false),
+    (50,'Git',2000,true);
+INSERT 0 5
+INSERT INTO exam17.enrollments VALUES
+    (101,1,10,'2026-12-01','active',2800),
+    (102,1,20,'2026-12-02','active',4000),
+    (103,2,10,'2026-12-02','active',3000),
+    (104,2,30,'2026-12-03','cancelled',2500),
+    (105,3,20,'2026-12-03','active',3800),
+    (106,3,30,'2026-12-04','active',2500),
+    (107,4,40,'2026-12-04','completed',1000),
+    (108,4,10,'2026-12-05','cancelled',2900);
+INSERT 0 8
+CREATE TABLE exam17.payments (
+    payment_id integer PRIMARY KEY,
+    enrollment_id integer NOT NULL REFERENCES exam17.enrollments(enrollment_id),
+    amount numeric(10,2) NOT NULL CHECK (amount > 0),
+    method text NOT NULL DEFAULT 'card' CHECK (method IN ('card','cash'))
+);
+CREATE TABLE
+ALTER TABLE exam17.courses
+    ADD COLUMN seats integer NOT NULL DEFAULT 20 CHECK (seats > 0);
+ALTER TABLE
+SELECT course_id, title, seats FROM exam17.courses ORDER BY course_id;
+ course_id | title  | seats 
+-----------+--------+-------
+        10 | SQL    |    20
+        20 | Python |    20
+        30 | Web    |    20
+        40 | Архив  |    20
+        50 | Git    |    20
+(5 rows)
+
+INSERT INTO exam17.payments (payment_id, enrollment_id, amount, method) VALUES
+    (1001, 101, 1000, 'card'),
+    (1002, 105, 2000, 'cash'),
+    (1003, 106, 500, 'card')
+RETURNING payment_id, amount;
+ payment_id | amount  
+------------+---------
+       1001 | 1000.00
+       1002 | 2000.00
+       1003 |  500.00
+(3 rows)
+
+INSERT 0 3
+SELECT * FROM exam17.payments WHERE payment_id = 1001;
+ payment_id | enrollment_id | amount  | method 
+------------+---------------+---------+--------
+       1001 |           101 | 1000.00 | card
+(1 row)
+
+UPDATE exam17.payments SET amount = amount + 500 WHERE payment_id = 1001;
+UPDATE 1
+INSERT INTO exam17.payments (payment_id, enrollment_id, amount, method)
+VALUES (1002, 105, 2300, 'cash')
+ON CONFLICT (payment_id) DO UPDATE SET amount = EXCLUDED.amount;
+INSERT 0 1
+SELECT * FROM exam17.payments WHERE payment_id = 1003;
+ payment_id | enrollment_id | amount | method 
+------------+---------------+--------+--------
+       1003 |           106 | 500.00 | card
+(1 row)
+
+DELETE FROM exam17.payments WHERE payment_id = 1003;
+DELETE 1
+SELECT * FROM exam17.payments ORDER BY payment_id;
+ payment_id | enrollment_id | amount  | method 
+------------+---------------+---------+--------
+       1001 |           101 | 1500.00 | card
+       1002 |           105 | 2300.00 | cash
+(2 rows)
+
+SELECT course_id, title, price,
+       CASE WHEN price >= 3000 THEN 'high' ELSE 'standard' END AS price_band
+FROM exam17.courses
+WHERE is_active = true AND price BETWEEN 2000 AND 4000
+ORDER BY price DESC, course_id ASC;
+ course_id | title  |  price  | price_band 
+-----------+--------+---------+------------
+        20 | Python | 4000.00 | high
+        10 | SQL    | 3000.00 | high
+        30 | Web    | 2500.00 | standard
+        50 | Git    | 2000.00 | standard
+(4 rows)
+
+SELECT student_id, full_name, COALESCE(email, 'нет') AS contact
+FROM exam17.students
+WHERE email IS NULL OR full_name LIKE 'В%'
+ORDER BY student_id;
+ student_id | full_name |      contact      
+------------+-----------+-------------------
+          2 | Борис     | нет
+          3 | Вера      | vera@example.test
+          4 | Глеб      | нет
+(3 rows)
+
+SELECT s.student_id, s.full_name, e.enrollment_id,
+       c.title AS course_title, e.status
+FROM exam17.students s
+LEFT JOIN exam17.enrollments e ON e.student_id = s.student_id
+LEFT JOIN exam17.courses c ON c.course_id = e.course_id
+ORDER BY s.student_id, e.enrollment_id NULLS LAST;
+ student_id | full_name | enrollment_id | course_title |  status   
+------------+-----------+---------------+--------------+-----------
+          1 | Анна      |           101 | SQL          | active
+          1 | Анна      |           102 | Python       | active
+          2 | Борис     |           103 | SQL          | active
+          2 | Борис     |           104 | Web          | cancelled
+          3 | Вера      |           105 | Python       | active
+          3 | Вера      |           106 | Web          | active
+          4 | Глеб      |           107 | Архив        | completed
+          4 | Глеб      |           108 | SQL          | cancelled
+          5 | Дина      |               |              | 
+(9 rows)
+
+SELECT c.course_id, c.title,
+       COUNT(e.enrollment_id) AS active_count,
+       COALESCE(SUM(e.fee), 0) AS active_total
+FROM exam17.courses c
+LEFT JOIN exam17.enrollments e ON e.course_id = c.course_id AND e.status = 'active'
+GROUP BY c.course_id, c.title
+ORDER BY c.course_id;
+ course_id | title  | active_count | active_total 
+-----------+--------+--------------+--------------
+        10 | SQL    |            2 |      5800.00
+        20 | Python |            2 |      7800.00
+        30 | Web    |            1 |      2500.00
+        40 | Архив  |            0 |            0
+        50 | Git    |            0 |            0
+(5 rows)
+
+SELECT c.course_id, c.title, COUNT(e.enrollment_id) AS active_count
+FROM exam17.courses c
+LEFT JOIN exam17.enrollments e ON e.course_id = c.course_id AND e.status = 'active'
+GROUP BY c.course_id, c.title
+HAVING COUNT(e.enrollment_id) >= 2
+ORDER BY c.course_id;
+ course_id | title  | active_count 
+-----------+--------+--------------
+        10 | SQL    |            2
+        20 | Python |            2
+(2 rows)
+
+CREATE OR REPLACE VIEW exam17.student_active_totals AS
+WITH active_sum AS (
+    SELECT student_id, SUM(fee) AS total_fee
+    FROM exam17.enrollments
+    WHERE status = 'active'
+    GROUP BY student_id
+)
+SELECT s.student_id, s.full_name, a.total_fee
+FROM exam17.students s 
+INNER JOIN active_sum a ON a.student_id = s.student_id;
+CREATE VIEW
+SELECT * FROM exam17.student_active_totals ORDER BY student_id;
+ student_id | full_name | total_fee 
+------------+-----------+-----------
+          1 | Анна      |   6800.00
+          2 | Борис     |   3000.00
+          3 | Вера      |   6300.00
+(3 rows)
+
+SELECT student_id, full_name, total_fee
+FROM exam17.student_active_totals
+WHERE total_fee > (SELECT AVG(total_fee) FROM exam17.student_active_totals)
+ORDER BY total_fee DESC, student_id ASC;
+ student_id | full_name | total_fee 
+------------+-----------+-----------
+          1 | Анна      |   6800.00
+          3 | Вера      |   6300.00
+(2 rows)
+
+BEGIN;
+BEGIN
+SELECT enrollment_id, fee FROM exam17.enrollments WHERE enrollment_id = 101;
+ enrollment_id |   fee   
+---------------+---------
+           101 | 2800.00
+(1 row)
+
+UPDATE exam17.enrollments SET fee = 1.00 WHERE enrollment_id = 101;
+UPDATE 1
+SELECT enrollment_id, fee FROM exam17.enrollments WHERE enrollment_id = 101;
+ enrollment_id | fee  
+---------------+------
+           101 | 1.00
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+SELECT enrollment_id, fee FROM exam17.enrollments WHERE enrollment_id = 101;
+ enrollment_id |   fee   
+---------------+---------
+           101 | 2800.00
+(1 row)
+
+DROP ROLE IF EXISTS exam17_reader;
+psql:/tmp/sqlrun/p.sql:135: NOTICE:  role "exam17_reader" does not exist, skipping
+DROP ROLE
+BEGIN;
+BEGIN
+CREATE ROLE exam17_reader NOLOGIN;
+CREATE ROLE
+GRANT USAGE ON SCHEMA exam17 TO exam17_reader;
+GRANT
+GRANT SELECT ON exam17.courses TO exam17_reader;
+GRANT
+SELECT has_schema_privilege('exam17_reader', 'exam17', 'USAGE') AS schema_usage,
+       has_table_privilege('exam17_reader', 'exam17.courses', 'SELECT') AS sel_priv,
+       has_table_privilege('exam17_reader', 'exam17.courses', 'UPDATE') AS upd_priv;
+ schema_usage | sel_priv | upd_priv 
+--------------+----------+----------
+ t            | t        | f
+(1 row)
+
+REVOKE SELECT ON exam17.courses FROM exam17_reader;
+REVOKE
+SELECT has_table_privilege('exam17_reader', 'exam17.courses', 'SELECT') AS sel_priv_after;
+ sel_priv_after 
+----------------
+ f
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+SELECT count(*) AS students FROM exam17.students;
+ students 
+----------
+        5
+(1 row)
+
+SELECT count(*) AS courses FROM exam17.courses;
+ courses 
+---------
+       5
+(1 row)
+
+SELECT count(*) AS enrollments FROM exam17.enrollments;
+ enrollments 
+-------------
+           8
+(1 row)
+
+SELECT count(*) AS payments FROM exam17.payments;
+ payments 
+----------
+        2
+(1 row)
+
+SELECT SUM(fee) AS active_total FROM exam17.enrollments WHERE status = 'active';
+ active_total 
+--------------
+     16100.00
+(1 row)
+
+SELECT fee FROM exam17.enrollments WHERE enrollment_id = 101;
+   fee   
+---------
+ 2800.00
+(1 row)
+
