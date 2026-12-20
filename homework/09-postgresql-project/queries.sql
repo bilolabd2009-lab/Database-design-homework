@@ -1,9 +1,6 @@
--- Основы проектирования баз данных · Проект PostgreSQL
--- Тема №7. Платформа объявлений — запросы
--- Выполнил: Абдуллаев Билол
--- Все запросы только читают данные.
+-- Платформа объявлений: запросы (Абдуллаев Билол)
 
--- 1. Дерево категорий: путь от корня и уровень (рекурсивный CTE)
+-- 1. Дерево категорий
 WITH RECURSIVE tree AS (
     SELECT category_id, name, parent_id, level, name::text AS path
     FROM categories
@@ -17,8 +14,7 @@ SELECT category_id, level, path
 FROM tree
 ORDER BY path;
 
--- 2. Поиск (П1): активные объявления в «Транспорт» со всеми подкатегориями,
---    цена до 2 000 000, свежие сверху, с рейтингом продавца
+-- 2. Поиск в «Транспорт» с подкатегориями, цена до 2 млн
 WITH RECURSIVE subtree AS (
     SELECT category_id FROM categories WHERE name = 'Транспорт' AND parent_id IS NULL
     UNION ALL
@@ -42,7 +38,7 @@ WHERE a.status = 'активно'
 ORDER BY a.published_at DESC
 LIMIT 20;
 
--- 3. Карточка объявления (П2): продавец, рейтинг, число фото и откликов
+-- 3. Карточка объявления
 SELECT a.ad_id,
        a.title,
        a.description,
@@ -55,13 +51,13 @@ FROM ads AS a
 JOIN users AS u ON u.user_id = a.user_id
 WHERE a.ad_id = 1;
 
--- 4. Фото объявления в порядке показа
+-- 4. Фото объявления
 SELECT photo_no, file_path
 FROM photos
 WHERE ad_id = 9
 ORDER BY photo_no;
 
--- 5. Отчёт по корневым категориям: объявления по статусам, отклики, средняя цена
+-- 5. Отчёт по корневым категориям
 WITH RECURSIVE roots AS (
     SELECT category_id, category_id AS root_id FROM categories WHERE parent_id IS NULL
     UNION ALL
@@ -83,7 +79,7 @@ LEFT JOIN (SELECT ad_id, count(*) AS cnt
 GROUP BY root.name
 ORDER BY ads_total DESC, root.name;
 
--- 6. Активность пользователей: объявления, отправленные отклики, полученные отзывы
+-- 6. Активность пользователей
 SELECT u.user_id,
        u.full_name,
        u.status,
@@ -95,7 +91,7 @@ FROM users AS u
 WHERE u.role = 'пользователь'
 ORDER BY ads DESC, responses_sent DESC, u.user_id;
 
--- 7. Проверка Б5: сохранённый рейтинг совпадает со средней оценкой отзывов
+-- 7. Проверка рейтинга
 SELECT u.user_id,
        u.full_name,
        u.rating                       AS stored_rating,
@@ -107,7 +103,7 @@ LEFT JOIN reviews AS rv ON rv.recipient_id = u.user_id
 GROUP BY u.user_id, u.full_name, u.rating
 ORDER BY u.user_id;
 
--- 8. Лучшие продавцы: рейтинг не ниже 4 и минимум 2 отзыва
+-- 8. Лучшие продавцы
 SELECT u.full_name,
        u.rating,
        count(rv.review_id) AS reviews
@@ -117,7 +113,7 @@ GROUP BY u.user_id, u.full_name, u.rating
 HAVING count(rv.review_id) >= 2 AND u.rating >= 4
 ORDER BY u.rating DESC, reviews DESC;
 
--- 9. Очередь модерации: новые жалобы, старые сверху
+-- 9. Новые жалобы
 SELECT c.complaint_id,
        c.filed_at,
        c.reason,
@@ -133,7 +129,7 @@ JOIN users AS author ON author.user_id = c.user_id
 WHERE c.status = 'новая'
 ORDER BY c.filed_at;
 
--- 10. Статистика жалоб по причинам и решениям
+-- 10. Жалобы по причинам
 SELECT reason,
        count(*)                                     AS total,
        count(*) FILTER (WHERE status = 'новая')     AS new,
@@ -143,7 +139,7 @@ FROM complaints
 GROUP BY reason
 ORDER BY total DESC, reason;
 
--- 11. Нагрузка администраторов: рассмотренные жалобы и наложенные блокировки
+-- 11. Нагрузка администраторов
 SELECT u.full_name AS admin,
        (SELECT count(*) FROM complaints c WHERE c.moderator_id = u.user_id) AS complaints_reviewed,
        (SELECT count(*) FROM bans b       WHERE b.admin_id = u.user_id)     AS bans_issued
@@ -151,7 +147,7 @@ FROM users AS u
 WHERE u.role = 'администратор'
 ORDER BY u.user_id;
 
--- 12. История блокировок: кто, кем, за что и действует ли сейчас
+-- 12. История блокировок
 SELECT b.ban_id,
        violator.full_name AS violator,
        admin.full_name    AS admin,
@@ -164,7 +160,7 @@ JOIN users AS violator ON violator.user_id = b.user_id
 JOIN users AS admin    ON admin.user_id = b.admin_id
 ORDER BY b.started_at;
 
--- 13. Активные объявления без откликов (LEFT JOIN … IS NULL)
+-- 13. Объявления без откликов
 SELECT a.ad_id, a.title, a.published_at, u.full_name AS seller
 FROM ads AS a
 JOIN users AS u ON u.user_id = a.user_id
@@ -173,7 +169,7 @@ WHERE a.status = 'активно'
   AND r.response_id IS NULL
 ORDER BY a.published_at;
 
--- 14. Мои объявления и полученные отклики (пользователь 3)
+-- 14. Объявления пользователя 3 и отклики
 SELECT a.ad_id,
        a.title,
        a.status,
@@ -186,7 +182,7 @@ LEFT JOIN users AS responder ON responder.user_id = r.user_id
 WHERE a.user_id = 3
 ORDER BY a.ad_id, r.responded_at;
 
--- 15. Динамика публикаций по месяцам
+-- 15. Публикации по месяцам
 SELECT to_char(date_trunc('month', published_at), 'YYYY-MM') AS month,
        count(*)                                               AS ads_published,
        count(*) FILTER (WHERE price IS NULL)                  AS price_negotiable
