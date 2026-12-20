@@ -4,13 +4,13 @@
 
 | Файл | Содержание |
 |---|---|
-| [schema.sql](schema.sql) | 8 таблиц, первичные и внешние ключи, CHECK/UNIQUE, индексы, триггеры бизнес-правил Б1–Б19 |
+| [schema.sql](schema.sql) | Схема ads: 8 таблиц, PK/FK, CHECK, UNIQUE, DEFAULT, роли и права |
 | [data.sql](data.sql) | Тестовые данные для проверки связей и запросов |
-| [queries.sql](queries.sql) | 15 запросов: фильтрация, JOIN, группировка, агрегаты, рекурсивные CTE |
+| [queries.sql](queries.sql) | 17 запросов: фильтрация, сортировка, JOIN, GROUP BY, HAVING, UNION ALL |
 
 ## Запуск
 
-В пустой базе (PostgreSQL 15+):
+В пустой базе (PostgreSQL):
 
 ```
 psql -d ads_project -f schema.sql
