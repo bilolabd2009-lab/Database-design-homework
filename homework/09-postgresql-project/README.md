@@ -4,7 +4,7 @@
 
 | Файл | Содержание |
 |---|---|
-| [schema.sql](schema.sql) | Схема ads: 8 таблиц, PK/FK, CHECK, UNIQUE, DEFAULT, роли и права |
+| [schema.sql](schema.sql) | Схема ads: 8 таблиц, PK/FK, CHECK, UNIQUE, DEFAULT, индексы, роли и права |
 | [data.sql](data.sql) | Тестовые данные для проверки связей и запросов |
 | [queries.sql](queries.sql) | 17 запросов: фильтрация, сортировка, JOIN, GROUP BY, HAVING, UNION ALL |
 
