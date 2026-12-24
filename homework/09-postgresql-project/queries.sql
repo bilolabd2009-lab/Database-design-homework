@@ -34,7 +34,7 @@ LIMIT 2 OFFSET 2;
 
 -- 4. Карточка объявления: продавец, число фото и откликов
 SELECT a.ad_id, a.title, a.description,
-       COALESCE(a.price, 0) AS price,
+       a.price,
        CASE WHEN a.price IS NULL THEN 'договорная' ELSE 'фиксированная' END AS price_type,
        u.full_name AS seller, u.rating AS seller_rating,
        COUNT(DISTINCT ph.photo_no)   AS photos,
@@ -135,7 +135,8 @@ ORDER BY total DESC, reason;
 -- 13. История блокировок
 SELECT b.ban_id, v.full_name AS violator, adm.full_name AS admin, b.reason,
        b.started_at, b.ended_at,
-       CASE WHEN b.ended_at IS NULL THEN 'действует' ELSE 'снята' END AS ban_state
+       CASE WHEN b.ended_at IS NULL OR b.ended_at > LOCALTIMESTAMP
+            THEN 'действует' ELSE 'снята' END AS ban_state
 FROM bans AS b
 JOIN users AS v   ON v.user_id = b.user_id
 JOIN users AS adm ON adm.user_id = b.admin_id

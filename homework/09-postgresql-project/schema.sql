@@ -23,7 +23,7 @@ CREATE TABLE categories (
     parent_id   integer REFERENCES categories(category_id),                     -- Б6
     level       integer NOT NULL CHECK (level BETWEEN 1 AND 3),
     CHECK (parent_id <> category_id),                                           -- Б15
-    UNIQUE (parent_id, name)                                                    -- Б9
+    UNIQUE NULLS NOT DISTINCT (parent_id, name)                                 -- Б9
 );
 
 -- Объявления
@@ -31,7 +31,7 @@ CREATE TABLE ads (
     ad_id        integer PRIMARY KEY,
     user_id      integer NOT NULL REFERENCES users(user_id),
     category_id  integer NOT NULL REFERENCES categories(category_id),           -- Б6
-    title        text NOT NULL CHECK (title <> ''),                             -- Б7
+    title        text NOT NULL CHECK (length(trim(title)) > 0),                 -- Б7
     description  text NOT NULL,
     price        numeric(12,2) CHECK (price >= 0),                              -- Б7, NULL = договорная
     published_at timestamp NOT NULL,
