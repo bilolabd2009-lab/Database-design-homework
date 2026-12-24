@@ -49,3 +49,43 @@ JOIN changes AS c ON c.section_id = s.section_id;
 SELECT section, body
 FROM patch_notes
 ORDER BY section_id, change_id;
+
+WITH fact AS (
+    SELECT section_id, COUNT(*) AS cnt
+    FROM changes
+    GROUP BY section_id
+)
+SELECT s.title, s.plan, COALESCE(f.cnt, 0) AS fact,
+       CASE WHEN COALESCE(f.cnt, 0) >= s.plan THEN 'готово' ELSE 'не хватает' END AS state
+FROM sections AS s
+LEFT JOIN fact AS f ON f.section_id = s.section_id
+ORDER BY s.section_id;
+
+SELECT p.section, p.body, p.priority
+FROM patch_notes AS p
+WHERE p.priority > (SELECT AVG(c.priority) FROM changes AS c WHERE c.section_id = p.section_id)
+ORDER BY p.section_id, p.change_id;
+
+SELECT s.title
+FROM sections AS s
+WHERE EXISTS (SELECT 1 FROM changes AS c WHERE c.section_id = s.section_id AND c.priority = 5)
+ORDER BY s.section_id;
+
+SELECT section, COUNT(*) AS items, ROUND(AVG(priority), 2) AS avg_priority
+FROM patch_notes
+GROUP BY section_id, section
+HAVING AVG(priority) > (SELECT AVG(priority) FROM changes)
+ORDER BY avg_priority DESC, section_id;
+
+WITH missing AS (
+    SELECT s.section_id
+    FROM sections AS s
+    LEFT JOIN changes AS c ON c.section_id = s.section_id
+    GROUP BY s.section_id, s.plan
+    HAVING COUNT(c.change_id) < s.plan
+)
+SELECT '2027.0' AS version,
+       (SELECT COUNT(*) FROM changes) AS changes_total,
+       CASE WHEN (SELECT COUNT(*) FROM missing) = 0
+            THEN 'Можно устанавливать. С Новым годом!'
+            ELSE 'Релиз отложен' END AS release_status;
