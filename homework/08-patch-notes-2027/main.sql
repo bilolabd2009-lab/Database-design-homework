@@ -40,3 +40,12 @@ INSERT INTO changes VALUES
     (13, 6, 'Питание: 2 кг мандаринов и чай', 5),
     (14, 6, 'Сеть: друг, который скинет конспект', 4),
     (15, 7, '«Повелитель JOIN-ов»: соединил группу 25/3 со знаниями и не потерял ни одной строки', 5);
+
+CREATE VIEW patch_notes AS
+SELECT s.section_id, s.title AS section, c.change_id, c.body, c.priority
+FROM sections AS s
+JOIN changes AS c ON c.section_id = s.section_id;
+
+SELECT section, body
+FROM patch_notes
+ORDER BY section_id, change_id;
